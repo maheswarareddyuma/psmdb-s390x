@@ -8,12 +8,13 @@
 # capped Bazel heap, no debug info, low CPU/IO priority.
 set -euo pipefail
 
-TAG=${TAG:-psmdb-8.3.13-4}
+TAG=${TAG:-psmdb-8.3.17-5}
 VERSION=${TAG#psmdb-}                 # e.g. 8.3.13-4
 SRC=${SRC:-$HOME/psmdb}
 JOBS=${JOBS:-2}
 HEAP=${HEAP:-2g}
 TARGETS=${TARGETS:-install-mongod install-mongos //src/mongo/tools:perconadecrypt}
+PY=${PY:-python3.12}
 HERE=$(cd "$(dirname "$0")" && pwd)
 
 if [ ! -d "$SRC" ]; then
@@ -23,7 +24,7 @@ if [ ! -d "$SRC" ]; then
 fi
 
 cd "$SRC"
-[ -x ~/.local/bin/bazel ] || python3 buildscripts/install_bazel.py
+[ -x ~/.local/bin/bazel ] || $PY buildscripts/install_bazel.py
 export PATH=~/.local/bin:$PATH
 
 exec nice -n 19 ionice -c3 bazel --host_jvm_args=-Xmx$HEAP build --config=psmdb_opt_release \
