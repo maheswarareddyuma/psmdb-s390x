@@ -1,0 +1,6 @@
+2026-12-11 15:01:29  percona_no_passthrough_with_mongod  exit=0  0min  All 5 test(s) passed in 5.85 seconds.
+2026-12-11 15:01:44  tde_cbc  exit=0  0min  All 4 test(s) passed in 13.82 seconds.
+2026-12-11 15:01:58  tde_gcm  exit=0  0min  All 4 test(s) passed in 11.92 seconds.
+2026-12-11 15:04:20  audit  exit=0  2min  All 32 test(s) passed in 140.33 seconds.
+2026-12-11 15:04:40  redaction  exit=0  0min  All 9 test(s) passed in 19.14 seconds.
+2026-12-11 15:05:00  backup  exit=0  0min  All 12 test(s) passed in 18.45 seconds.

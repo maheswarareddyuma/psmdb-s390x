@@ -1,0 +1,8 @@
+db version v8.3.17-5
+PASS mongod starts with encryption + audit
+PASS insert/query/index, createBackup
+PASS collection file is encrypted on disk
+PASS perconadecrypt runs (rollback-file decryption not tested here)
+PASS audit log written (30 events)
+PASS restore from hot backup
+ALL PASSED
