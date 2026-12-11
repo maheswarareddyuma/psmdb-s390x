@@ -65,8 +65,8 @@ Note: give `--encryptionKeyFile` an absolute path when using `--fork`; a relativ
 | `backup` | Percona | ✅ 12/12 |
 | `backup_tde_cbc` | Percona | ✅ 14/14 |
 | `backup_tde_gcm` | Percona | ✅ 14/14 |
-| `core_tde_cbc` | MongoDB core + Percona TDE | running |
-| `core` | MongoDB | pending |
+| `core_tde_cbc` | MongoDB core + Percona TDE | ✅ 4,399/4,400 (only `certs_are_generated.js` failed: test TLS certs not generated, harness issue) |
+| `core` | MongoDB | running |
 
 Counts are resmoke's own totals (test files plus fixture/hook entries). Raw lines: [summary.txt](test-results/8.3.17-5-el8/summary.txt).
 

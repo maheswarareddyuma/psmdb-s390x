@@ -10,7 +10,7 @@ Percona publishes packages for x86_64 and aarch64 only. This project adds the sm
 
 | Version | Platform | Build | Tests | Packages |
 |---|---|---|---|---|
-| 8.3.17-5 | RHEL 8.10, s390x | ✅ (13 h on 2 vCPU) | 🔄 smoke ✅, 8/10 resmoke suites ✅ so far ([TEST-RESULTS-8.3.17-5-el8.md](TEST-RESULTS-8.3.17-5-el8.md)) | branch `el8-8.3.17-5`; RPMs pending |
+| 8.3.17-5 | RHEL 8.10, s390x | ✅ (13 h on 2 vCPU) | 🔄 smoke ✅, 9/10 resmoke suites ✅ so far ([TEST-RESULTS-8.3.17-5-el8.md](TEST-RESULTS-8.3.17-5-el8.md)) | branch `el8-8.3.17-5`; RPMs pending |
 | 8.3.13-4 | RHEL 9.8, s390x | ✅ | ✅ 2,954 / 2,954 test files passed ([TEST-RESULTS.md](TEST-RESULTS.md)) | [Release](https://github.com/maheswarareddyuma/psmdb-s390x/releases/tag/v8.3.13-4) |
 
 `mongod --version` reports `8.3.13-4`, `distarch: s390x`, allocator `tcmalloc-gperf`, and every Percona feature: TDE (encryption at rest), HotBackup, Auditing, LDAP, Kerberos, OIDC, AWS IAM, MemoryEngine, FIPSMode, LogRedaction, ngram.
