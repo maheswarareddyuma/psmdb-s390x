@@ -34,6 +34,25 @@ db version v8.3.17-5
 
 [`smoke-test.sh`](smoke-test.sh): **all passed** ([output](test-results/8.3.17-5-el8/smoke-test.txt)): encryption at rest, collection file encrypted on disk, hot backup + restore, audit log, `perconadecrypt` runs.
 
+## Encryption at rest and audit log: side-by-side check
+
+Two `mongod` instances on the VM (2026-12-11, separate ports, 0.25 GB cache): one with `--enableEncryption --encryptionKeyFile <abs path> --encryptionCipherMode AES256-CBC` and JSON audit log, one plain control. Same document `{name:"SECRET-CARD-4111111111111111"}` inserted into both, `fsync`, clean shutdown, then `grep -rl` over each dbpath.
+
+| Check | Encrypted instance | Plain control |
+|---|---|---|
+| `serverStatus().encryptionAtRest` | `{ encryptionEnabled: true, encryptionCipherMode: "AES256-CBC", encryptionKeyId: "local" }` | n/a |
+| Files containing `SECRET-CARD` in plaintext | **0** | 2 (`WiredTigerLog.0000000001`, `collection-*.wt`) |
+| Restart with a wrong master key | refused: exit 1, `WT_TRY_SALVAGE: database corruption detected`, fatal assertion 29056 (`encryption_keydb.cpp`) | n/a |
+
+Audit log (`--auditFormat JSON`): 40 events, including 1 `createUser`, 6 `createCollection`, 4 `createDatabase`, 16 `createIndex`, 1 `dropCollection`, 1 `dropIndex`, 1 `logout`, 1 `shutdown`, 1 `startupOptions`. Samples:
+
+```
+{ "atype" : "createUser", "local" : {"ip":"127.0.0.1","port":28101}, "param" : { "user" : "auditdemo", "db" : "tdecheck", "password" : true, ... } }
+{ "atype" : "dropCollection", "param" : { "ns" : "tdecheck.cards" }, "result" : 0 }
+```
+
+Note: give `--encryptionKeyFile` an absolute path when using `--fork`; a relative path fails with `cannot read stats of the encryption key file`.
+
 ## Resmoke suites
 
 | Suite | Source | Result |
