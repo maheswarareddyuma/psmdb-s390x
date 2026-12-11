@@ -44,9 +44,9 @@ db version v8.3.17-5
 | `audit` | Percona | ✅ 32/32 |
 | `redaction` | Percona | ✅ 9/9 |
 | `backup` | Percona | ✅ 12/12 |
-| `backup_tde_cbc` | Percona | running |
-| `backup_tde_gcm` | Percona | pending |
-| `core_tde_cbc` | MongoDB core + Percona TDE | pending |
+| `backup_tde_cbc` | Percona | ✅ 14/14 |
+| `backup_tde_gcm` | Percona | ✅ 14/14 |
+| `core_tde_cbc` | MongoDB core + Percona TDE | running |
 | `core` | MongoDB | pending |
 
 Counts are resmoke's own totals (test files plus fixture/hook entries). Raw lines: [summary.txt](test-results/8.3.17-5-el8/summary.txt).

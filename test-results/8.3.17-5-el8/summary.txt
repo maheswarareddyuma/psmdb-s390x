@@ -4,3 +4,5 @@
 2026-12-11 15:04:20  audit  exit=0  2min  All 32 test(s) passed in 140.33 seconds.
 2026-12-11 15:04:40  redaction  exit=0  0min  All 9 test(s) passed in 19.14 seconds.
 2026-12-11 15:05:00  backup  exit=0  0min  All 12 test(s) passed in 18.45 seconds.
+backup_tde_cbc  exit=0  All 14 test(s) passed.
+backup_tde_gcm  exit=0  All 14 test(s) passed.
