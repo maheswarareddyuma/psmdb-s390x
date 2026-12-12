@@ -10,9 +10,10 @@ Percona publishes packages for x86_64 and aarch64 only. This project adds the sm
 
 | Version | Platform | Build | Tests | Packages |
 |---|---|---|---|---|
+| 8.3.17-5 | RHEL 8.10, s390x | ✅ (13 h on 2 vCPU) | ✅ smoke + 10/10 resmoke suites ([TEST-RESULTS-8.3.17-5-el8.md](TEST-RESULTS-8.3.17-5-el8.md)) | [Release](https://github.com/maheswarareddyuma/psmdb-s390x/releases/tag/v8.3.17-5-el8) |
 | 8.3.13-4 | RHEL 9.8, s390x | ✅ | ✅ 2,954 / 2,954 test files passed ([TEST-RESULTS.md](TEST-RESULTS.md)) | [Release](https://github.com/maheswarareddyuma/psmdb-s390x/releases/tag/v8.3.13-4) |
 
-`mongod --version` reports `8.3.13-4`, `distarch: s390x`, allocator `tcmalloc-gperf`, and every Percona feature: TDE (encryption at rest), HotBackup, Auditing, LDAP, Kerberos, OIDC, AWS IAM, MemoryEngine, FIPSMode, LogRedaction, ngram.
+`mongod --version` reports `8.3.13-4` (el9) or `8.3.17-5` (el8), `distarch: s390x`, allocator `tcmalloc-gperf`, and every Percona feature: TDE (encryption at rest), HotBackup, Auditing, LDAP, Kerberos, OIDC, AWS IAM, MemoryEngine, FIPSMode, LogRedaction, ngram.
 
 ## Install (RHEL 9 s390x)
 
@@ -53,6 +54,23 @@ MongoDB's official s390x build also works with this server (`sudo dnf install -y
 Data goes in `/var/lib/mongo` and logs in `/var/log/mongo`, as with Percona's own RHEL packages. Access control is **off** by default; run `sudo percona-server-mongodb-enable-auth.sh` to turn it on. The packages conflict with Percona's and MongoDB's official packages because they install the same files.
 
 **Plain binaries**: `psmdb-8.3.13-4-s390x-el9.tar.xz` in the release has `bin/{mongod,mongos,mongo,mongobridge,perconadecrypt}`. Verify downloads with `SHA256SUMS`.
+
+## Install (RHEL 8 s390x)
+
+Requirements: RHEL 8 (or a rebuild) on s390x. Tested on RHEL 8.10 (OpenSSL 1.1.1k). These packages link `libssl.so.1.1`, so they don't install on RHEL 9.
+
+```bash
+V=8.3.17-5; R=https://github.com/maheswarareddyuma/psmdb-s390x/releases/download/v$V-el8
+sudo dnf install -y \
+  $R/psmdb-s390x-$V.unofficial.el8.s390x.rpm \
+  $R/psmdb-s390x-server-$V.unofficial.el8.s390x.rpm \
+  $R/psmdb-s390x-mongos-$V.unofficial.el8.s390x.rpm
+sudo systemctl enable --now mongod
+# optional: mongosh (Node's bundled OpenSSL) and the legacy mongo shell
+sudo dnf install -y $R/percona-mongodb-mongosh-2.14.1.el8.s390x.rpm $R/psmdb-s390x-shell-$V.unofficial.el8.s390x.rpm
+```
+
+Same package layout, paths and defaults as RHEL 9 above. On el8 the mongosh package is `percona-mongodb-mongosh` (not `-shared-openssl3`). Not yet tested: installing these RPMs on a clean el8 machine, and mongosh against the el8 server.
 
 ## Build it yourself
 
@@ -118,6 +136,35 @@ sudo dnf install -y git gcc-toolset-13 openssl-devel krb5-devel cmake python3 np
 ```
 
 It compiles Node.js from source to embed mongosh, which took about 8 hours on the 2-vCPU machine (it fit in 4 GB of free disk). If it stops, run it again; it resumes.
+
+## RHEL 8.10 (el8), version 8.3.17-5
+
+Same recipe as RHEL 9, with a few RHEL 8 differences. Full results: [TEST-RESULTS-8.3.17-5-el8.md](TEST-RESULTS-8.3.17-5-el8.md).
+
+| | RHEL 9.8 (8.3.13-4) | RHEL 8.10 (8.3.17-5) |
+|---|---|---|
+| OpenSSL linked | 3.5 (needs 3.4+) | **1.1.1k** (`libssl.so.1.1`): el8 binaries/RPMs only |
+| Python for scripts | `python3.12` | `python3.12` from AppStream (default `python3` is 3.6, too old) |
+| Bazel toolchain | `rhel90-zseries` | `rhel80-zseries` (GCC 14, picked automatically from `/etc/os-release`) |
+| s390x patch | `psmdb-8.3.13-4-s390x.patch` | `psmdb-8.3.17-5-s390x.patch` (same content, applies unchanged) |
+| mongosh | `build-mongosh.sh` (`--shared-openssl`) | `build-mongosh-el8.sh` (Node's bundled OpenSSL, `PYTHON=python3.12` for node-gyp) |
+| Build time | ~18 h, 2 vCPU / 4 GB | 13 h 16 min, 2 vCPU / 3.4 GB + 16 GB swap |
+
+```bash
+# RHEL 8.10 s390x prerequisites (CodeReady Builder repo enabled)
+sudo dnf install -y git tmux gcc gcc-c++ make python3.12 python3.12-devel python3.12-pip \
+  libcurl-devel openssl-devel cyrus-sasl-devel openldap-devel krb5-devel xz-devel zlib-devel rpm-build
+# 16 GB swap on small VMs (see above), then:
+git clone -b el8-8.3.17-5 https://github.com/maheswarareddyuma/psmdb-s390x.git && cd psmdb-s390x
+./build-psmdb.sh                       # TAG=psmdb-8.3.17-5, PY=python3.12 are the defaults on this branch
+PY=python3.12 TARGETS="install-mongo //src/mongo/tools/mongobridge_tool:mongobridge" ./build-psmdb.sh
+python3.12 -m venv ~/rvenv && ~/rvenv/bin/pip install -r requirements-resmoke.txt
+PY=~/rvenv/bin/python ./smoke-test.sh && ./run-tests.sh
+./build-rpm.sh                         # el8 RPMs (dist tag .el8)
+sudo dnf install -y gcc-toolset-13 cmake npm && ./build-mongosh-el8.sh
+```
+
+Notes: Percona's `--config=local` overrides `JOBS`, so 2 compile jobs run even with `JOBS=1`; peak swap use was ~2.4 GB. Disk: the 50 GB VM ended with 15 GB free (16 GB of it is the swap file).
 
 ## Run the tests
 
@@ -190,4 +237,4 @@ The build also uses the `tcmalloc-gperf` allocator, because Percona's default `t
 
 ## License
 
-Build scripts and spec in this repository: MIT (see [LICENSE](LICENSE)). Code inside the patch stays under the license of the upstream file it modifies. Percona Server for MongoDB itself is licensed under the [SSPL](https://github.com/percona/percona-server-mongodb/blob/master/LICENSE-Community.txt); source: https://github.com/percona/percona-server-mongodb (tag `psmdb-8.3.13-4`).
+Build scripts and spec in this repository: MIT (see [LICENSE](LICENSE)). Code inside the patch stays under the license of the upstream file it modifies. Percona Server for MongoDB itself is licensed under the [SSPL](https://github.com/percona/percona-server-mongodb/blob/master/LICENSE-Community.txt); source: https://github.com/percona/percona-server-mongodb (tags `psmdb-8.3.13-4` and `psmdb-8.3.17-5`).
