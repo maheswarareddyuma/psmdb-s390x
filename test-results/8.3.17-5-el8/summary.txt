@@ -10,3 +10,4 @@ core_tde_cbc  exit=1  18min  4400 test(s) ran in 1131.91 seconds (4399 succeeded
 2026-12-11 15:45:45  core  exit=1  19min  4406 test(s) ran in 1156.26 seconds (4405 succeeded, 0 were skipped, 1 failed, 0 errored)  [failed: certs_are_generated.js, test certs not generated]
 2026-12-12 re-run   core          exit=0  jstests/core/testing/certs_are_generated.js passed with x509 certs generated (core.certs_rerun.json)
 2026-12-12 re-run   core_tde_cbc  exit=0  jstests/core/testing/certs_are_generated.js passed with x509 certs generated (core_tde_cbc.certs_rerun.json)
+2026-12-12 04:31:05  core_tde_cbc  exit=0  19min  All 4400 test(s) passed in 1176.51 seconds. [fresh run from an empty output dir; run-tests.sh generated the x509 certs itself; core_tde_cbc.fresh.json]

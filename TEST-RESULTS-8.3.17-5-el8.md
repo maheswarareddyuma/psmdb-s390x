@@ -65,12 +65,16 @@ Note: give `--encryptionKeyFile` an absolute path when using `--fork`; a relativ
 | `backup` | Percona | ✅ 12/12 |
 | `backup_tde_cbc` | Percona | ✅ 14/14 |
 | `backup_tde_gcm` | Percona | ✅ 14/14 |
-| `core_tde_cbc` | MongoDB core + Percona TDE | ✅ 4,399/4,400 in the full run; the one failure (`certs_are_generated.js`) passes on re-run |
+| `core_tde_cbc` | MongoDB core + Percona TDE | ✅ 4,400/4,400 in a fresh run (an earlier run had 4,399/4,400, see below) |
 | `core` | MongoDB | ✅ 4,405/4,406 in the full run; the one failure (`certs_are_generated.js`) passes on re-run |
 
 Counts are resmoke's own totals (test files plus fixture/hook entries). Raw lines: [summary.txt](test-results/8.3.17-5-el8/summary.txt); per-suite reports: `test-results/8.3.17-5-el8/<suite>.json`.
 
-`jstests/core/testing/certs_are_generated.js` checks the test harness's TLS certificates (`<installDir>/x509/`), not the server. In 8.3.13-4 it passed once the certificates were generated. In the full runs here, `<installDir>/x509/` was still empty when the test ran (the test's own listing shows `[ ]`); the certificates were generated afterwards (`ca.pem` is dated after the runs). Re-running only that test in both suites, with the certificates in place, **passed** (`core` and `core_tde_cbc`: 5/5 each; reports `core.certs_rerun.json`, `core_tde_cbc.certs_rerun.json`). Every other test in both `core` suites passed in the full run. `run-tests.sh` has a step that generates the certificates before the first suite; a fresh end-to-end run to confirm it avoids this has not been done.
+`jstests/core/testing/certs_are_generated.js` checks the test harness's TLS certificates (`<installDir>/x509/`), not the server. In the first full runs `<installDir>/x509/` was empty when it ran (the test's own listing shows `[ ]`), so the test failed in both `core` suites. Re-running only that test with the certificates in place passed in both (`core.certs_rerun.json`, `core_tde_cbc.certs_rerun.json`).
+
+**Confirmed from scratch:** `core_tde_cbc` re-run with `run-tests.sh` unchanged into an empty output directory: `run-tests.sh` generated the 286 certificate files itself and **all 4,400 tests passed** ([`core_tde_cbc.fresh.json`](test-results/8.3.17-5-el8/core_tde_cbc.fresh.json)). The `core` suite (4,406 tests) was not re-run in full; its only failure is the same test and it passes on re-run.
+
+This needed a newer `cryptography` than the first venv had (see RHEL 8 notes).
 
 ## Packages
 
@@ -89,6 +93,7 @@ The mongosh binary is a big-endian s390x executable and reports `2.14.1`. **Not 
 
 ## RHEL 8 notes
 
+- Test venv on el8: `x509/mkcert.py` (test TLS certificates) needs `cryptography` with `_OID_NAMES`, but current `cryptography` releases refuse OpenSSL 1.1.1 (`must be linked with OpenSSL 3.0.0 or later`) and 3.3.2 lacks `_OID_NAMES`. **`cryptography==42.0.8` with `pyOpenSSL==24.1.0`** works: it builds from source on s390x with Rust and Cargo from the RHEL 8 AppStream (`dnf install rust cargo`) and runs against OpenSSL 1.1.1k.
 - Default `python3` on RHEL 8 is 3.6: `build-psmdb.sh` now calls `python3.12` (from 8.10 AppStream) for `install_bazel.py`.
 - mongosh on el8 ([`build-mongosh-el8.sh`](build-mongosh-el8.sh)): Node's bundled OpenSSL instead of `--shared-openssl` (as Percona does on el8), and `PYTHON=python3.12` because node-gyp 13 fails on Python 3.6 (`SyntaxError: invalid syntax`).
 - Known issues from 8.3.13-4 still apply: an interrupted S3 hot backup still crashes mongod; `createBackup` is now deprecated (PSMDB-2291) and logs a warning.
