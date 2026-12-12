@@ -216,7 +216,8 @@ md srestore 28530
 r=$(q 28530 "['hashed','ranged'].map(n=>fullcompare(db.getSiblingDB('be')[n],$N)).join(',')")
 ok "mongodump via mongos -> mongorestore to standalone: $r docs, all match the generator"
 stop srestore
-pkill -f "mongos .*--logpath $T" || true; sleep 2
+pkill -f "mongos .*--logpath $T" || true
+while pgrep -f "mongos .*--logpath $T" >/dev/null; do sleep 1; done   # mongos quiesces ~15 s before exiting
 for n in cfg sh1 sh2; do stop $n; done
 md cfg 28501 --replSet cfg --configsvr; md sh1 28511 --replSet sh1 --shardsvr "${SHP[@]}"; md sh2 28521 --replSet sh2 --shardsvr "${SHP[@]}"
 for p in 28501 28511 28521; do q $p "waitPrimary(120000)" >/dev/null; done
