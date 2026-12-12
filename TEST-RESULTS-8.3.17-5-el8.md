@@ -65,12 +65,12 @@ Note: give `--encryptionKeyFile` an absolute path when using `--fork`; a relativ
 | `backup` | Percona | ✅ 12/12 |
 | `backup_tde_cbc` | Percona | ✅ 14/14 |
 | `backup_tde_gcm` | Percona | ✅ 14/14 |
-| `core_tde_cbc` | MongoDB core + Percona TDE | ✅ 4,399/4,400 (only `certs_are_generated.js` failed: test TLS certs not generated, harness issue) |
-| `core` | MongoDB | ✅ 4,405/4,406 (only `certs_are_generated.js` failed, same cause) |
+| `core_tde_cbc` | MongoDB core + Percona TDE | ✅ 4,399/4,400 in the full run; the one failure (`certs_are_generated.js`) passes on re-run |
+| `core` | MongoDB | ✅ 4,405/4,406 in the full run; the one failure (`certs_are_generated.js`) passes on re-run |
 
 Counts are resmoke's own totals (test files plus fixture/hook entries). Raw lines: [summary.txt](test-results/8.3.17-5-el8/summary.txt); per-suite reports: `test-results/8.3.17-5-el8/<suite>.json`.
 
-`jstests/core/testing/certs_are_generated.js` checks the test harness's TLS certificates (`<installDir>/x509/`), not the server. In 8.3.13-4 it passed once the certificates were generated. It was not re-run on this el8 build, so its failure here is explained by the same cause but not re-verified. Every other test in both `core` suites passed.
+`jstests/core/testing/certs_are_generated.js` checks the test harness's TLS certificates (`<installDir>/x509/`), not the server. In 8.3.13-4 it passed once the certificates were generated. In the full runs here, `<installDir>/x509/` was still empty when the test ran (the test's own listing shows `[ ]`); the certificates were generated afterwards (`ca.pem` is dated after the runs). Re-running only that test in both suites, with the certificates in place, **passed** (`core` and `core_tde_cbc`: 5/5 each; reports `core.certs_rerun.json`, `core_tde_cbc.certs_rerun.json`). Every other test in both `core` suites passed in the full run. `run-tests.sh` has a step that generates the certificates before the first suite; a fresh end-to-end run to confirm it avoids this has not been done.
 
 ## Packages
 
