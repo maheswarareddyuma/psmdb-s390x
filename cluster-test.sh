@@ -14,7 +14,7 @@
 # Usage: ./cluster-test.sh [bin_dir] [tools_dir]
 #   bin_dir: mongod, mongos, mongosh (default /usr/bin)
 #   tools_dir: mongodump, mongorestore (default /usr/bin)
-# Env: N (docs per collection, default 20000), KEEP_DUMP=dir (copy the replica-set
+# Env: N (docs per collection, default 20000), ONLY_SHARDED=1 (part C only), KEEP_DUMP=dir (copy the replica-set
 #   dump there, e.g. for a cross-architecture restore check)
 set -euo pipefail
 BIN=${1:-/usr/bin}; TOOLS=${2:-/usr/bin}; N=${N:-20000}
@@ -24,6 +24,7 @@ PIDS=()
 cleanup(){ for d in "$T"/db/*/; do "$BIN/mongod" --dbpath "$d" --shutdown >/dev/null 2>&1 || true; done
            pkill -f "mongos .*--logpath $T" 2>/dev/null || true; rm -rf "$T"; }
 trap cleanup EXIT
+trap 'echo "FAIL line $LINENO: $BASH_COMMAND"; tail -n 20 "$T"/log/*.log 2>/dev/null | grep -E "==>|\"s\":\"(E|F)\"" | cut -c1-400' ERR
 ok(){ echo "PASS $*"; }
 fail(){ echo "FAIL $*"; exit 1; }
 mkdir -p "$T/db" "$T/log"
@@ -118,6 +119,7 @@ function waitState(state, timeoutMs) {
 EOF
 
 "$BIN/mongod" --version | head -1
+if [ -z "${ONLY_SHARDED:-}" ]; then
 echo "== A. replica set"
 P=(28401 28402 28403)
 for k in 0 1 2; do md "rs$k" "${P[$k]}" --replSet rs0; done
@@ -181,6 +183,7 @@ r=$(q 28411 "const c=db.getSiblingDB('be').docs; c.countDocuments({})+' '+idxche
 [ "$(q 28411 "hashes('be')")" = "$H0" ] && ok "hot backup (createBackup) from secondary $SEC started standalone: same dbHash, $r" || fail "hot backup dbHash differs"
 stop hot
 for k in 0 1 2; do stop "rs$k"; done
+fi
 
 echo "== C. sharded cluster"
 md cfg 28501 --replSet cfg --configsvr
