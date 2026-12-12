@@ -1,6 +1,6 @@
 # Build and test results: Percona Server for MongoDB 8.3.17-5 on RHEL 8.10 s390x
 
-**Complete.** The server, `mongo` shell, mongosh and the el8 RPMs are built, and every resmoke suite passed except one test-harness check in each of the two `core` suites (see [Resmoke suites](#resmoke-suites)). Packages: [release `v8.3.17-5-el8`](https://github.com/maheswarareddyuma/psmdb-s390x/releases/tag/v8.3.17-5-el8).
+**Complete.** The server, `mongo` shell, mongosh and the el8 RPMs are built, and all 10 resmoke suites pass, including both `core` suites in fresh runs (4,400/4,400 and 4,406/4,406; see [Resmoke suites](#resmoke-suites)). Packages: [release `v8.3.17-5-el8`](https://github.com/maheswarareddyuma/psmdb-s390x/releases/tag/v8.3.17-5-el8).
 
 ## Environment
 
@@ -66,13 +66,13 @@ Note: give `--encryptionKeyFile` an absolute path when using `--fork`; a relativ
 | `backup_tde_cbc` | Percona | ✅ 14/14 |
 | `backup_tde_gcm` | Percona | ✅ 14/14 |
 | `core_tde_cbc` | MongoDB core + Percona TDE | ✅ 4,400/4,400 in a fresh run (an earlier run had 4,399/4,400, see below) |
-| `core` | MongoDB | ✅ 4,405/4,406 in the full run; the one failure (`certs_are_generated.js`) passes on re-run |
+| `core` | MongoDB | ✅ 4,406/4,406 in a fresh run (an earlier run had 4,405/4,406, see below) |
 
 Counts are resmoke's own totals (test files plus fixture/hook entries). Raw lines: [summary.txt](test-results/8.3.17-5-el8/summary.txt); per-suite reports: `test-results/8.3.17-5-el8/<suite>.json`.
 
 `jstests/core/testing/certs_are_generated.js` checks the test harness's TLS certificates (`<installDir>/x509/`), not the server. In the first full runs `<installDir>/x509/` was empty when it ran (the test's own listing shows `[ ]`), so the test failed in both `core` suites. Re-running only that test with the certificates in place passed in both (`core.certs_rerun.json`, `core_tde_cbc.certs_rerun.json`).
 
-**Confirmed from scratch:** `core_tde_cbc` re-run with `run-tests.sh` unchanged into an empty output directory: `run-tests.sh` generated the 286 certificate files itself and **all 4,400 tests passed** ([`core_tde_cbc.fresh.json`](test-results/8.3.17-5-el8/core_tde_cbc.fresh.json)). The `core` suite (4,406 tests) was not re-run in full; its only failure is the same test and it passes on re-run.
+**Confirmed from scratch:** both `core` suites re-run with `run-tests.sh` unchanged into empty output directories. `run-tests.sh` generated the 286 certificate files itself and **all tests passed**: `core_tde_cbc` 4,400/4,400 ([`core_tde_cbc.fresh.json`](test-results/8.3.17-5-el8/core_tde_cbc.fresh.json)) and `core` 4,406/4,406 ([`core.fresh.json`](test-results/8.3.17-5-el8/core.fresh.json)).
 
 This needed a newer `cryptography` than the first venv had (see RHEL 8 notes).
 
