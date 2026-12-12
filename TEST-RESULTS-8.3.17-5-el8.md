@@ -1,6 +1,6 @@
 # Build and test results: Percona Server for MongoDB 8.3.17-5 on RHEL 8.10 s390x
 
-**Work in progress.** The server build succeeded and every test run so far passed. This file is updated as the remaining resmoke suites, mongosh and the el8 RPMs finish.
+**Complete.** The server, `mongo` shell, mongosh and the el8 RPMs are built, and every resmoke suite passed except one test-harness check in each of the two `core` suites (see [Resmoke suites](#resmoke-suites)). Packages: [release `v8.3.17-5-el8`](https://github.com/maheswarareddyuma/psmdb-s390x/releases/tag/v8.3.17-5-el8).
 
 ## Environment
 
@@ -66,9 +66,26 @@ Note: give `--encryptionKeyFile` an absolute path when using `--fork`; a relativ
 | `backup_tde_cbc` | Percona | ✅ 14/14 |
 | `backup_tde_gcm` | Percona | ✅ 14/14 |
 | `core_tde_cbc` | MongoDB core + Percona TDE | ✅ 4,399/4,400 (only `certs_are_generated.js` failed: test TLS certs not generated, harness issue) |
-| `core` | MongoDB | running |
+| `core` | MongoDB | ✅ 4,405/4,406 (only `certs_are_generated.js` failed, same cause) |
 
-Counts are resmoke's own totals (test files plus fixture/hook entries). Raw lines: [summary.txt](test-results/8.3.17-5-el8/summary.txt).
+Counts are resmoke's own totals (test files plus fixture/hook entries). Raw lines: [summary.txt](test-results/8.3.17-5-el8/summary.txt); per-suite reports: `test-results/8.3.17-5-el8/<suite>.json`.
+
+`jstests/core/testing/certs_are_generated.js` checks the test harness's TLS certificates (`<installDir>/x509/`), not the server. In 8.3.13-4 it passed once the certificates were generated. It was not re-run on this el8 build, so its failure here is explained by the same cause but not re-verified. Every other test in both `core` suites passed.
+
+## Packages
+
+Built with `build-rpm.sh` (server, mongos, shell) and `build-mongosh-el8.sh` (mongosh, Node 24.22.1 compiled from source with its bundled OpenSSL). All are attached to the [`v8.3.17-5-el8` release](https://github.com/maheswarareddyuma/psmdb-s390x/releases/tag/v8.3.17-5-el8) with a `SHA256SUMS` file.
+
+| File | Size |
+|---|---|
+| `psmdb-s390x-8.3.17-5.unofficial.el8.s390x.rpm` (meta) | 6.7 KB |
+| `psmdb-s390x-server-8.3.17-5.unofficial.el8.s390x.rpm` | 103 MB |
+| `psmdb-s390x-mongos-8.3.17-5.unofficial.el8.s390x.rpm` | 48 MB |
+| `psmdb-s390x-shell-8.3.17-5.unofficial.el8.s390x.rpm` (legacy `mongo` shell) | 33 MB |
+| `percona-mongodb-mongosh-2.14.1.el8.s390x.rpm` | 46 MB |
+| `percona-mongodb-mongosh-2.14.1-s390x.tar.gz` | 65 MB |
+
+The mongosh binary is a big-endian s390x executable and reports `2.14.1`. **Not yet done:** installing these RPMs on a clean el8 machine, and testing mongosh against this server (the el9 mongosh was tested for authentication, CRUD, `buildInfo` and explicit client-side encryption).
 
 ## RHEL 8 notes
 

@@ -7,3 +7,4 @@
 backup_tde_cbc  exit=0  All 14 test(s) passed.
 backup_tde_gcm  exit=0  All 14 test(s) passed.
 core_tde_cbc  exit=1  18min  4400 test(s) ran in 1131.91 seconds (4399 succeeded, 0 were skipped, 1 failed, 0 errored)  [failed: certs_are_generated.js, test certs not generated]
+2026-12-11 15:45:45  core  exit=1  19min  4406 test(s) ran in 1156.26 seconds (4405 succeeded, 0 were skipped, 1 failed, 0 errored)  [failed: certs_are_generated.js, test certs not generated]
