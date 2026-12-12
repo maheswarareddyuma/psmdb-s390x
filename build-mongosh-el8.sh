@@ -4,7 +4,7 @@
 # MongoDB's Apache-2.0 mongosh source + Percona's patch, which drops the proprietary
 # mongosh_crypt_v1.so; client-side encryption support is built from open source.
 #
-# Needs: sudo dnf install -y git gcc-toolset-13 openssl-devel krb5-devel cmake python3 npm rpm-build
+# Needs: sudo dnf install -y git gcc-toolset-13 openssl-devel krb5-devel cmake python3.12 npm rpm-build
 # Compiles Node.js from source: hours on a small machine. Re-run to resume.
 # Output: ~/mongosh-build/mongosh/dist/*.rpm and *.tar.gz
 set -euo pipefail
