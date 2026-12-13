@@ -1,0 +1,6 @@
+# s390x replica-set dump (mongodump 100.14.0 built on s390x) restored on x86_64
+# jump host: MongoDB 7.0.50 + mongorestore 100.20.1, then the cluster-test.sh
+# generator re-run on x86 mongosh and compared document by document.
+x86 count 25000 idx 12499,6250,0,1,18989,4999,23765,20000,20904,24699 full 20000
+x86_64 dbHash: {"docs":"8af581ed82dda10d196921f3bc0fd441"}
+s390x  dbHash: {"docs":"8af581ed82dda10d196921f3bc0fd441"}

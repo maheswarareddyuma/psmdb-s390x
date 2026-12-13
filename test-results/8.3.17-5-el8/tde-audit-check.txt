@@ -1,0 +1,18 @@
+db version v8.3.17-5
+    "openSSLVersion": "OpenSSL 1.1.1k  FIPS 25 Mar 2021",
+== AES256-CBC
+PASS encryptionAtRest reports AES256-CBC
+PASS marker not found in plaintext under encrypted dbpath
+PASS marker found in 3 plaintext files of the control (grep works)
+PASS wrong master key refused
+PASS restart with the right key reads the data back
+PASS audit log: createUser/createCollection/createIndex/dropCollection/authenticate ok+fail/shutdown (51 events)
+== AES256-GCM
+PASS encryptionAtRest reports AES256-GCM
+PASS marker not found in plaintext under encrypted dbpath
+PASS marker found in 3 plaintext files of the control (grep works)
+PASS wrong master key refused
+PASS restart with the right key reads the data back
+PASS audit log: createUser/createCollection/createIndex/dropCollection/authenticate ok+fail/shutdown (50 events)
+ALL PASSED
+rc=0

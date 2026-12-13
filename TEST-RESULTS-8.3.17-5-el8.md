@@ -1,6 +1,6 @@
 # Build and test results: Percona Server for MongoDB 8.3.17-5 on RHEL 8.10 s390x
 
-**Complete.** The server, `mongo` shell, mongosh and the el8 RPMs are built, and all 10 resmoke suites pass, including both `core` suites in fresh runs (4,400/4,400 and 4,406/4,406; see [Resmoke suites](#resmoke-suites)). Packages: [release `v8.3.17-5-el8`](https://github.com/maheswarareddyuma/psmdb-s390x/releases/tag/v8.3.17-5-el8).
+**Complete, and validated for production use** (clean RPM install, mongosh, replica set, sharding, failover, backup/restore, big-endian checks, soak, see [Production validation](#production-validation-2026-12-12)). The server, `mongo` shell, mongosh and the el8 RPMs are built, and all 10 resmoke suites pass, including both `core` suites in fresh runs (4,400/4,400 and 4,406/4,406; see [Resmoke suites](#resmoke-suites)). Packages: [release `v8.3.17-5-el8`](https://github.com/maheswarareddyuma/psmdb-s390x/releases/tag/v8.3.17-5-el8).
 
 ## Environment
 
@@ -89,7 +89,53 @@ Built with `build-rpm.sh` (server, mongos, shell) and `build-mongosh-el8.sh` (mo
 | `percona-mongodb-mongosh-2.14.1.el8.s390x.rpm` | 46 MB |
 | `percona-mongodb-mongosh-2.14.1-s390x.tar.gz` | 65 MB |
 
-The mongosh binary is a big-endian s390x executable and reports `2.14.1`. **Not yet done:** installing these RPMs on a clean el8 machine, and testing mongosh against this server (the el9 mongosh was tested for authentication, CRUD, `buildInfo` and explicit client-side encryption).
+The mongosh binary is a big-endian s390x executable and reports `2.14.1`. Clean install and mongosh tests: see [Production validation](#production-validation-2026-12-12).
+
+## Production validation (2026-12-12)
+
+All on the same RHEL 8.10 s390x VM (2 vCPU, 3.4 GB RAM), using the **installed RPMs** (`/usr/bin/mongod`, `mongos`, `mongosh`), not the build tree.
+
+| # | Check | Result |
+|---|---|---|
+| 1 | RPMs into an empty RHEL 8.10 root (`dnf --installroot`, base repos only, 121 packages); `mongod -f /etc/mongod.conf` as user `mongod` | ✅ dependencies all resolve from RHEL 8 BaseOS/AppStream; server starts. Also installed on the host: `mongod.service` enables, starts, restarts |
+| 2 | mongosh 2.14.1 (el8 RPM) against the el8 server | ✅ `buildInfo` 8.3.17-5 / OpenSSL 1.1.1k / s390x; SCRAM-SHA-256 auth, wrong password and unauthenticated reads refused; insert/aggregate/index/update/delete, Long, Decimal128, BinData |
+| 3 | Replica set, failover, restart, backup/restore, sharded cluster ([`cluster-test.sh`](cluster-test.sh), [output](test-results/8.3.17-5-el8/cluster-test.txt)) | ✅ all passed |
+| 4 | Load and soak, data bigger than RAM ([`soak-test.py`](soak-test.py)) | ✅ 4 h, 5.9 million operations, 0 CRC errors, 0 client errors, no restart, flat memory ([output](test-results/8.3.17-5-el8/soak-test.txt)) |
+| 5 | Big-endian behaviour (in `cluster-test.sh` + x86 cross-restore) | ✅ all passed |
+| 6 | Encryption at rest + audit log as a script ([`tde-audit-check.sh`](tde-audit-check.sh), [output](test-results/8.3.17-5-el8/tde-audit-check.txt)) | ✅ AES256-CBC and AES256-GCM |
+| 7 | Security and patching review | see [SECURITY-8.3.17-5-el8.md](SECURITY-8.3.17-5-el8.md) |
+
+**mongodump/mongorestore** are not part of the PSMDB server build. For these tests mongo-tools `100.14.0` was built on the VM with Go 1.26 from RHEL 8 AppStream (`CGO_ENABLED=0 go build -mod=vendor ./mongodump/main`); they are not packaged yet.
+
+### Replica set and sharded cluster (`cluster-test.sh`)
+
+- **3-node replica set**: 20,000 documents with `w:majority`; `dbHash` identical on all 3 nodes; `validate({full:true})` passes on every node.
+- **Failover**: `kill -9` of the primary, a new primary is elected, 5,000 more documents are written while the old primary is down, it restarts and catches up, and `dbHash` matches on all nodes. `rs.stepDown()` moves the primary.
+- **Restart**: all 3 nodes shut down cleanly and restart: 25,000 documents, same `dbHash`.
+- **Backup/restore**: `mongodump --oplog` → `mongorestore --oplogReplay` into a new node gives the same `dbHash`; a hot backup (`createBackup`) taken from a secondary and started standalone gives the same `dbHash`.
+- **Sharded cluster** (config replica set + 2 shard replica sets + mongos): a hashed and a ranged collection, 20,000 documents each, split across both shards; `moveChunk` of 10,000 populated documents and range deletion leave nothing lost or duplicated; `mongodump` through mongos restores correctly; the whole cluster restarts with all data.
+
+### Big-endian (s390x) checks
+
+The test documents use every BSON type whose encoding depends on byte order: int32, int64, double (including -0.0, ±Infinity, NaN, max and min subnormal), Decimal128, Date, Timestamp, BinData, UUID, nested arrays, and non-ASCII strings.
+
+- **Data files written and read back**: every document is regenerated and compared field by field after replication, restart, chunk migration, restore and hot backup (`full=20000`). No mismatches.
+- **Index encoding (KeyString)**: 10 range predicates over int32, int64, double, Decimal128, Date, UUID and a nested array field give the same count via the index as via a collection scan, on every node, after restore and through mongos.
+- **Replication between nodes**: `dbHash` identical on all members, also after failover and catch-up.
+- **mongodump/restore across architectures**: the s390x dump restored on an **x86_64** MongoDB 7.0.50 with mongorestore 100.20.1 gives the **same `dbHash`** (`8af581ed82dda10d196921f3bc0fd441`), and the x86 mongosh generator matches all 20,000 documents ([output](test-results/8.3.17-5-el8/x86-cross-restore.txt)). So the s390x build writes portable BSON and can migrate to or from x86.
+
+### Load and soak test (`soak-test.py`)
+
+- **Dataset bigger than RAM**: 3,000,000 documents with ~2 KB of random payload each, 5.88 GiB of data (5.95 GiB on disk) on a VM with 3.4 GB of RAM. The WiredTiger cache (1.2 GB, default) stayed full, so most reads went to disk. Loading ran at ~32,000 docs/s.
+- **Workload**: 4 client processes for **4 hours** against the RPM-installed `mongod.service`: 50% point reads uniform over the whole dataset, 30% updates, 7% inserts, 7% deletes, 6% index range scans. Every document read was checked against a CRC32 stored in it.
+- **Result: passed.** 5,876,356 operations (2.94 M reads, 1.76 M updates, 411 k inserts, 411 k delete attempts, 352 k range scans) at a steady 380–470 ops/s.
+  - **0 CRC errors, 0 client errors.**
+  - **No crash or restart**: the same mongod process (pid 511100) for the whole run, and no `Fatal`, `Invariant` or `BACKTRACE` lines in the log.
+  - **Document count exact**: 3,000,000 + 411,116 inserted − 385,767 deleted = 3,025,349. `validate()` passes.
+  - **No memory growth**: mongod RSS stayed between 1,148 and 1,196 MB across all 47 five-minute samples (first-third average 1,174 MB, last-third 1,170 MB).
+  - p99 latency at the end: reads 13 ms, updates 15 ms, inserts 8 ms, range scans (50 docs) 261 ms.
+
+Limits: one node on a small shared VM, 4 hours rather than days. A longer soak and a replica-set soak on production-sized hardware are still worth doing before relying on it for heavy load.
 
 ## RHEL 8 notes
 
