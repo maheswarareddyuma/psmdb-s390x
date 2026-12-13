@@ -1,0 +1,24 @@
+db version v8.3.17-5
+== A. replica set
+PASS replica set rs0 up, 20000 docs written with w:majority
+PASS dbHash identical on all 3 nodes
+   node 0: 9977,5035,0,1,13993,4998,18765,15000,15904,19699 full=20000 valid=true
+   node 1: 9977,5035,0,1,13993,4998,18765,15000,15904,19699 full=20000 valid=true
+   node 2: 9977,5035,0,1,13993,4998,18765,15000,15904,19699 full=20000 valid=true
+PASS every node: indexed range queries = collection scans, all 20000 docs match the generator, validate(full) ok
+PASS kill -9 of primary 127.0.0.1:28401: new primary 127.0.0.1:28403 elected
+PASS 5000 more docs written while the old primary was down; it recovered and rejoined; dbHash identical on all nodes
+PASS rs.stepDown: primary moved to 127.0.0.1:28401
+PASS clean restart of all 3 nodes: 25000 docs, same dbHash, index checks ok
+== B. backup / restore
+   dump copied to /home/linux1/be-dump
+PASS mongodump --oplog / mongorestore --oplogReplay: same dbHash, 25000 12499,6250,0,1,18989,4999,23765,20000,20904,24699 full=20000
+PASS hot backup (createBackup) from secondary 127.0.0.1:28401 started standalone: same dbHash, 25000 12499,6250,0,1,18989,4999,23765,20000,20904,24699
+== C. sharded cluster
+PASS be.hashed via mongos: 20000 9977,5035,0,1,13993,4998,18765,15000,15904,19699 full=20000; sh1=9860 sh2=10140
+PASS be.ranged via mongos: 20000 9977,5035,0,1,13993,4998,18765,15000,15904,19699 full=20000; sh1=10000 sh2=10000
+PASS moveChunk of 10000 populated docs sh1->sh2 + range deletion: sh1=0 sh2=20000, 20000 full=20000
+PASS mongodump via mongos -> mongorestore to standalone: 20000,20000 docs, all match the generator
+PASS whole cluster restarted: 20000/9977,5035,0,1,13993,4998,18765,15000,15904,19699 20000/9977,5035,0,1,13993,4998,18765,15000,15904,19699
+ALL PASSED
+rc=0

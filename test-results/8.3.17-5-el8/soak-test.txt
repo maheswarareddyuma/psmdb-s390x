@@ -1,0 +1,9 @@
+# soak-test.py --skip-load --minutes 240 --workers 4 --interval 300
+# against the RPM-installed mongod.service (default config, WiredTiger cache 1.2 GB)
+# dataset: 3,000,000 docs, 5.88 GiB data / 5.95 GiB on disk; VM RAM 3.4 GB (+16 GB swap)
+# run: 2026-12-12 11:29 -> 15:31 EST, 47 samples every 5 min, mongod pid 511100 throughout
+first sample  11:34:38 rss 1150 MB, wt cache 1005/1229 MB, ops/s {'read': 190, 'update': 115, 'insert': 26, 'delete': 26, 'range': 22}, p99 ms {'read': 14.55, 'update': 18.05, 'insert': 8.91, 'delete': 22.68, 'range': 294.44}, crc_err 0, client_err 0
+last sample   15:27:00 rss 1177 MB, wt cache 971/1229 MB, ops/s {'read': 227, 'update': 136, 'insert': 32, 'delete': 32, 'range': 27}, p99 ms {'read': 12.95, 'update': 14.86, 'insert': 7.82, 'delete': 17.74, 'range': 260.97}, crc_err 0, client_err 0
+rss over all 47 samples: min 1148 MB, max 1196 MB; disk free 5.08 -> 4.53 GB
+RESULT {"ops": {"read": 2938479, "update": 1764202, "insert": 411116, "delete": 410545, "range": 352014}, "inserted": 411116, "deleted": 385767, "crc_errors": 0, "client_errors": 0, "same_mongod_process": true, "count_before": 3000000, "count_after": 3025349, "count_ok": true, "stopped_low_disk": false, "validate_ok": true, "log_fatal_lines": 0, "rss_mb_first_third_avg": 1174, "rss_mb_last_third_avg": 1170, "rss_mb_max": 1196}
+SOAK PASSED
