@@ -10,8 +10,8 @@
 %define mongo_home /var/lib/mongo
 
 Name:           psmdb-s390x
-Version:        8.3.17
-Release:        5.unofficial%{?dist}
+Version:        8.3.18
+Release:        6.unofficial%{?dist}
 Summary:        Percona Server for MongoDB for IBM Z / LinuxONE (unofficial community build)
 License:        SSPL-1.0
 URL:            https://github.com/maheswarareddyuma/psmdb-s390x
@@ -33,8 +33,8 @@ Requires:       %{name}-server = %{version}-%{release}
 Requires:       %{name}-mongos = %{version}-%{release}
 
 %description
-Unofficial community build of Percona Server for MongoDB %{version}-5 for s390x.
-Built from https://github.com/percona/percona-server-mongodb tag psmdb-%{version}-5
+Unofficial community build of Percona Server for MongoDB %{version}-6 for s390x.
+Built from https://github.com/percona/percona-server-mongodb tag psmdb-%{version}-6
 with the s390x patch from %{url}. Not affiliated with or endorsed by Percona or MongoDB, Inc.
 
 %package server
@@ -139,6 +139,9 @@ echo "   run /usr/bin/percona-server-mongodb-enable-auth.sh to enable it)"
 %endif
 
 %changelog
+* Tue Dec 29 2026 maheswarareddyuma - 8.3.18-6.unofficial
+- 8.3.18-6 security release, RHEL 8, built with GCC as for 8.3.17-5
+
 * Fri Dec 11 2026 maheswarareddyuma - 8.3.17-5.unofficial
 - 8.3.17-5 for RHEL 8 (el8, OpenSSL 1.1.1)
 

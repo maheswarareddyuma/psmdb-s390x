@@ -8,7 +8,7 @@
 # capped Bazel heap, no debug info, low CPU/IO priority.
 set -euo pipefail
 
-TAG=${TAG:-psmdb-8.3.17-5}
+TAG=${TAG:-psmdb-8.3.18-6}
 VERSION=${TAG#psmdb-}                 # e.g. 8.3.13-4
 SRC=${SRC:-$HOME/psmdb}
 JOBS=${JOBS:-2}
@@ -28,6 +28,7 @@ cd "$SRC"
 export PATH=~/.local/bin:$PATH
 
 exec nice -n 19 ionice -c3 bazel --host_jvm_args=-Xmx$HEAP build --config=psmdb_opt_release \
+  --//bazel/config:compiler_type=gcc \
   --define=MONGO_VERSION=$VERSION --define=GIT_COMMIT_HASH=$(git rev-parse HEAD) \
   --debug_symbols=False --//bazel/config:allocator=tcmalloc-gperf \
   --jobs=$JOBS --local_resources=cpu=$JOBS --local_resources=memory=HOST_RAM*.7 \
