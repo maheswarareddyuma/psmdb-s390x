@@ -68,11 +68,10 @@ sudo dnf install -y \
   $R/psmdb-s390x-mongos-$V.unofficial.el8.s390x.rpm
 sudo systemctl enable --now mongod
 # optional: mongosh (Node's bundled OpenSSL) and the legacy mongo shell
-# mongosh for 8.3.18-6 is not published yet; 2.14.1 from the 8.3.17-5 release:
-sudo dnf install -y https://github.com/maheswarareddyuma/psmdb-s390x/releases/download/v8.3.17-5-el8/percona-mongodb-mongosh-2.14.1.el8.s390x.rpm $R/psmdb-s390x-shell-$V.unofficial.el8.s390x.rpm
+sudo dnf install -y $R/percona-mongodb-mongosh-2.14.3.el8.s390x.rpm $R/psmdb-s390x-shell-$V.unofficial.el8.s390x.rpm
 ```
 
-Same package layout, paths and defaults as RHEL 9 above. On el8 the mongosh package is `percona-mongodb-mongosh` (not `-shared-openssl3`). Not yet tested: installing these RPMs on a clean el8 machine, and mongosh against the el8 server.
+Same package layout, paths and defaults as RHEL 9 above. On el8 the mongosh package is `percona-mongodb-mongosh` (not `-shared-openssl3`). `mongosh` 2.14.3 was tested against the 8.3.18-6 server in a `ubi8` container (authentication, CRUD, aggregation, explicit client-side field encryption). Not yet tested: installing on a clean el8 machine, upgrading `mongosh` from 2.14.1, and Kerberos login.
 
 ## Build it yourself
 
@@ -149,7 +148,7 @@ Same recipe as RHEL 9, with a few RHEL 8 differences. Full results: [TEST-RESULT
 | Python for scripts | `python3.12` | `python3.12` from AppStream (default `python3` is 3.6, too old) |
 | Bazel toolchain | `rhel90-zseries` | `rhel80-zseries` (GCC 14, picked automatically from `/etc/os-release`) |
 | s390x patch | `psmdb-8.3.13-4-s390x.patch` | `psmdb-8.3.17-5-s390x.patch` (same content, applies unchanged) |
-| mongosh | `build-mongosh.sh` (`--shared-openssl`) | `build-mongosh-el8.sh` (Node's bundled OpenSSL, `PYTHON=python3.12` for node-gyp) |
+| mongosh | `build-mongosh.sh` (`--shared-openssl`) | `build-mongosh-el8.sh` (Node's bundled OpenSSL, `PYTHON=python3.12` for node-gyp, `patch-boxednode.js`) |
 | Build time | ~18 h, 2 vCPU / 4 GB | 13 h 16 min, 2 vCPU / 3.4 GB + 16 GB swap |
 
 ```bash
@@ -165,6 +164,8 @@ PY=~/rvenv/bin/python ./smoke-test.sh && ./run-tests.sh
 ./build-rpm.sh                         # el8 RPMs (dist tag .el8)
 sudo dnf install -y gcc-toolset-13 cmake npm && ./build-mongosh-el8.sh
 ```
+
+The el8 `mongosh` build needs more than 11 GB of free disk (it succeeded with 23 GB free). boxednode writes the Node.js startup snapshot into `node_main.cc` as a C array (about 190 MB of source), which runs `g++` out of memory on a 3.4 GB machine even with 8 GB of swap; `patch-boxednode.js` embeds the same bytes with the assembler's `.incbin` instead.
 
 Notes: Percona's `--config=local` overrides `JOBS`, so 2 compile jobs run even with `JOBS=1`; peak swap use was ~2.4 GB. Disk: the 50 GB VM ended with 15 GB free (16 GB of it is the swap file).
 

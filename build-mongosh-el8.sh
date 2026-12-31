@@ -8,7 +8,8 @@
 # Compiles Node.js from source: hours on a small machine. Re-run to resume.
 # Output: ~/mongosh-build/mongosh/dist/*.rpm and *.tar.gz
 set -euo pipefail
-VERSION=${VERSION:-2.14.1}
+HERE=$(cd "$(dirname "$0")" && pwd)
+VERSION=${VERSION:-2.14.3}
 PACKAGING_REF=${PACKAGING_REF:-d7683a15bfd4}     # percona/mongosh-packaging commit
 JOBS=${JOBS:-2}
 W=${W:-$HOME/mongosh-build}
@@ -23,6 +24,7 @@ mkdir -p "$W" && cd "$W"
 if [ ! -d mongosh ]; then
   git -c advice.detachedHead=false clone --filter=blob:none --branch "v$VERSION" https://github.com/mongodb-js/mongosh.git
   # As Percona does: the release's version bump lives in a separate commit tagged mongosh@VERSION
+  git -C mongosh merge-base --is-ancestor "mongosh@$VERSION" HEAD || \
   git -C mongosh -c user.name=build -c user.email=build@localhost cherry-pick "$(git -C mongosh rev-list -n 1 "mongosh@$VERSION")"
   curl -sfL "https://raw.githubusercontent.com/percona/mongosh-packaging/$PACKAGING_REF/mongosh.patch" \
     | sed "s:__VERSION__:$VERSION:g" > mongosh.patch
@@ -36,12 +38,16 @@ echo "mongosh $VERSION, Node.js $NODE_JS_VERSION"
 command -v n >/dev/null || npm install -g n
 [ "$(node --version 2>/dev/null)" = "v$NODE_JS_VERSION" ] || n "$NODE_JS_VERSION"
 npm install -g npm@10 lerna typescript cross-env
+hash -r   # bash has cached /usr/bin/npm (npm 6); pick up npm 10
 
 [ -d node_modules ] || {
   npm run bootstrap
   npm run mark-ci-required-optional-dependencies
   npm ci --ignore-scripts
 }
+
+# g++ runs out of memory on the snapshot array boxednode writes into node_main.cc
+node "$HERE/patch-boxednode.js"
 
 export NODE_JS_VERSION SEGMENT_API_KEY=dummy BUILD_FLE_FROM_SOURCE=true \
        BOXEDNODE_MAKE_ARGS="-j$JOBS" \

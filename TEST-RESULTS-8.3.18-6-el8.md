@@ -40,4 +40,8 @@ In a `ubi8` s390x container: installed the 8.3.17-5 server, mongos and metapacka
 
 ## Not repeated for this version
 
-Replica set / sharding / failover, soak, big-endian and x86 cross-restore, and TDE/audit side-by-side checks were last run on [8.3.17-5](TEST-RESULTS-8.3.17-5-el8.md). The shell RPM's upgrade was not tested. `mongosh` 2.14.3 will be published separately.
+Replica set / sharding / failover, soak, big-endian and x86 cross-restore, and TDE/audit side-by-side checks were last run on [8.3.17-5](TEST-RESULTS-8.3.17-5-el8.md). The shell RPM's upgrade was not tested. `mongosh` 2.14.3 was built afterwards, see below.
+
+## mongosh 2.14.3
+
+Built with `build-mongosh-el8.sh` and tested in a `ubi8` s390x container against the 8.3.18-6 server: install, `--version`, password authentication, insert of 1,000 documents, aggregation, and explicit client-side field-level encryption with a local key. All passed. Automatic encryption isn't available (it needs Atlas or MongoDB Enterprise). Not tested: upgrade from 2.14.1, Kerberos login, the tarball.
